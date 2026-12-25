@@ -1,0 +1,11 @@
+# Optional overlay for compose.player.yaml. The personal key stays outside the image.
+services:
+  player:
+    environment:
+      SDR_HUB_URL: ${SDR_HUB_URL:?Set SDR_HUB_URL}
+      SDR_HUB_KEY_FILE: /run/secrets/hub_key
+    secrets:
+      - hub_key
+secrets:
+  hub_key:
+    file: ${SDR_HUB_KEY_FILE:?Use an external member key file}

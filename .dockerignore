@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!tools/
+!tools/*.mjs
+tools/*.bak*
+
+!docs/
+!docs/PLAYER_PROMPT_EN.md
+!docs/PLAYER_PROMPT_JA.md
