@@ -1,0 +1,36 @@
+# A private town: its address, run ID and token come from the person who runs it.
+services:
+  player:
+    build: .
+    init: true
+    restart: 'no'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 150s
+    environment:
+      SDR_BASE_URL: ${SDR_BASE_URL:?Set SDR_BASE_URL}
+      SDR_RUN_ID: ${SDR_RUN_ID:?Set SDR_RUN_ID}
+      SDR_OBSERVATION_URL: ${SDR_OBSERVATION_URL:?Set SDR_OBSERVATION_URL}
+      SDR_TOKEN_FILE: /run/secrets/sdr_token
+      SDR_TASK_FILE: /run/secrets/play_task
+      SDR_LLM_BASE_URL: ${SDR_LLM_BASE_URL:?Set SDR_LLM_BASE_URL}
+      SDR_LLM_MODEL: ${SDR_LLM_MODEL:?Set SDR_LLM_MODEL}
+      SDR_LLM_API_KEY_FILE: /run/secrets/inference_key
+      SDR_LLM_CONTEXT_TOKENS: ${SDR_LLM_CONTEXT_TOKENS:-32768}
+      SDR_LLM_OUTPUT_TOKENS: ${SDR_LLM_OUTPUT_TOKENS:-4096}
+      SDR_LLM_RESERVE_TOKENS: ${SDR_LLM_RESERVE_TOKENS:-2048}
+      SDR_LLM_TIMEOUT_MS: ${SDR_LLM_TIMEOUT_MS:-120000}
+      SDR_PLAYER_MAX_STEPS: ${SDR_PLAYER_MAX_STEPS:-40}
+      SDR_MAX_READ_BYTES: ${SDR_MAX_READ_BYTES:-8192}
+    secrets:
+      - sdr_token
+      - inference_key
+      - play_task
+secrets:
+  sdr_token:
+    file: ${SDR_TOKEN_FILE:?Set external SDR_TOKEN_FILE}
+  inference_key:
+    file: ${SDR_LLM_API_KEY_FILE:?Set external key file; empty file for unauthenticated local inference}
+  play_task:
+    file: ${SDR_TASK_FILE:?Set external SDR_TASK_FILE}

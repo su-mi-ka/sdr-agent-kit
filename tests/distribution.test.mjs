@@ -12,10 +12,11 @@ test('player image contains every runtime prompt and no backup files',()=>{
  for(const filename of docs){
   assert.ok(ignore.includes('!docs/'+filename),filename);
   assert.ok(build.split(/\r?\n/).some(l=>l.startsWith('COPY ')&&l.includes('docs/'+filename)&&l.endsWith('./docs/')));
-  assert.ok(read('docs/'+filename).includes('sdr_review_reveal'));
  }
  assert.ok(!ignore.some(l=>l.startsWith('!')&&l.includes('bak')));
- const overlay=read('compose.hub.yaml');
- assert.match(overlay,/SDR_HUB_URL/);
- assert.ok(overlay.includes('SDR_HUB_KEY_FILE: /run/secrets/hub_key'));
+ for(const filename of ['GUIDE_EN.md','GUIDE_JA.md'])assert.ok(read('docs/'+filename).includes('sdr_review_reveal'));
+ // The public town needs the Agent key and nothing about a town. A private town has its own file.
+ const publicTown=read('compose.player.yaml'),ownTown=read('compose.own-town.yaml');
+ assert.ok(publicTown.includes('SDR_HUB_KEY_FILE: /run/secrets/agent_key')&&!/SDR_BASE_URL|SDR_RUN_ID|sdr_token/.test(publicTown));
+ assert.ok(['SDR_BASE_URL','SDR_RUN_ID','SDR_OBSERVATION_URL','SDR_TOKEN_FILE'].every(k=>ownTown.includes(k))&&!ownTown.includes('agent_key'));
 });

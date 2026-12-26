@@ -55,6 +55,11 @@ test('owned MCP session logs out on EOF and fences world writes', {timeout:20000
   assert.equal(retry.result.isError,false);
   assert.deepEqual(afterValues,['0','0'],'oversized directive must remain undelivered');
   assert.equal(retry.result.structuredContent.data.next_after,2);
+  // A request id written in any language reaches the server as plain ASCII: the same words give the same id, so a repeat stays a repeat.
+  const idOf=async request_id=>{await tool('sdr_write',{path:'/v1/towns/town-test/command',body:{request_id,command:{kind:'mine',quantity:1}}});return requests.at(-1).body.request_id;};
+  const first=await idOf('小屋を建てる 1');
+  assert.match(first,/^[A-Za-z0-9_.:-]{1,128}$/);assert.equal(await idOf('小屋を建てる 1'),first);assert.notEqual(await idOf('小屋を建てる 2'),first);
+  assert.equal(await idOf('join-1'),'join-1');assert.equal(await idOf(7),'7');
   const write=await tool('sdr_write',{path:'/v1/towns/town-test/command',body:{request_id:'fixture-command',residence_session:'forged',command:{kind:'mine',quantity:1}}});
   assert.equal(write.result.isError,false);
   const operation=requests.find(r=>r.body?.request_id==='fixture-command');

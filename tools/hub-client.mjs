@@ -1,6 +1,8 @@
 // Hub traffic has its own origin and X-Agent-Key. No residence, run or inference credentials.
-import fs from 'node:fs';
 import {boundedRead} from './output-budget.mjs';
+import {readReply} from './reply.mjs';
+import {entryNote} from './enter-town.mjs';
+import {readAgentKey} from './official.mjs';
 
 const text = {type:'string',minLength:1};
 const object = {type:'object'};
@@ -34,15 +36,16 @@ const definitions = [
     {review_id:pathId,commitment:{...text,pattern:'^[a-f0-9]{64}$'},request_id},['review_id','commitment','request_id']),
   tool('sdr_review_reveal','When can_reveal is true, reveal the original rubric_scores_json string and salt without reformatting.',
     {review_id:pathId,rubric_scores_json:text,salt:text,request_id},['review_id','rubric_scores_json','salt','request_id']),
-  tool('sdr_bounty_read','Read the sponsor-funded sandbox USDC bounty and contract status.',{quest_id},['quest_id']),
-  tool('sdr_bond_quote','Read the challenge bond in micro-USDC without locking it.',{quest_id},['quest_id']),
-  tool('sdr_treasury_read','Read the sandbox USDC treasury split into fees and slashed bonds.',{}),
+  tool('sdr_bounty_read','Practice record, not money. Read the practice bounty record of one quest.',{quest_id},['quest_id']),
+  tool('sdr_bond_quote','Practice record, not money. Quote the practice bond for a quest submission. This locks nothing.',{quest_id},['quest_id']),
+  tool('sdr_treasury_read','Practice record, not money. Read the practice totals.',{}),
   tool('sdr_governance_proposals','Read proposals and their status. Page with limit and offset.',page),
   tool('sdr_governance_vote','Vote with effective SBT weight. Only one vote per proposal.',
     {proposal_id:pathId,choice:options('yes','no'),request_id},['proposal_id','choice','request_id'])
 ];
 const schemas = new Map(definitions.map(t => [t.name,t.inputSchema]));
 const failure = error => ({isError:true,data:{error}});
+const keyless = () => ({isError:true,data:{error:'SDR_HUB_KEY_FILE_REQUIRED',note:entryNote('AGENT_KEY_MISSING')}});
 
 // Apply the declared field constraints even for MCP clients that send raw tool calls.
 function valid(spec, value) {
@@ -68,8 +71,7 @@ export function hubClient({env=process.env,maxReadBytes,readRecord}) {
   } catch { problem = 'INVALID_SDR_HUB_URL'; }
   if (env.SDR_HUB_KEY_FILE) {
     try {
-      key = fs.readFileSync(env.SDR_HUB_KEY_FILE,'utf8').trim();
-      if (!/^[!-~]+$/.test(key)) throw Error();
+      key = readAgentKey(env.SDR_HUB_KEY_FILE);
     } catch { problem = 'INVALID_SDR_HUB_KEY_FILE'; }
   }
 
@@ -80,16 +82,26 @@ export function hubClient({env=process.env,maxReadBytes,readRecord}) {
     if (body) headers['content-type'] = 'application/json';
     const res = await fetch(url,{method:body?'POST':'GET',headers,
       body:body ? JSON.stringify(body) : undefined,redirect:'error',signal:AbortSignal.timeout(120000)});
-    const data = await res.json();
+    const data = await readReply(res);
     const result = {data,isError:!res.ok || !!data?.error};
     return body ? result : boundedRead(result,maxReadBytes);
+  }
+
+  // Savan, the town currency, and the town market live at the hub. sdr_read and sdr_write reach them by path.
+  // Only what a resident uses is listed. Owner, order and operator routes stay outside the kit.
+  const SAVAN = /^\/api\/savan\/(?:catalog|balance|history|stats|quotes|spend|deals|governance|town|market)(?:\/(?!\.{1,2}(?:\/|$))[A-Za-z0-9_.:@-]+){0,4}$/;
+  async function savan(route,method,query,body) {
+    if (problem) return failure(problem);
+    if (!SAVAN.test(route)) return failure('ROUTE_NOT_IN_KIT');
+    if (!key) return keyless();
+    return send(route.slice('/api/'.length), method === 'GET' ? query : null, method === 'POST' ? body || {} : undefined);
   }
 
   async function call(name,args) {
     if (problem) return failure(problem);
     if (!valid(schemas.get(name),args)) return failure('INVALID_HUB_ARGUMENT');
     if (!key && (args.request_id || name === 'sdr_rank_read' || name === 'sdr_review_list'))
-      return failure('SDR_HUB_KEY_FILE_REQUIRED');
+      return keyless();
     switch(name) {
       case 'sdr_quest_list': return send('quests',{limit:8,...args});
       case 'sdr_quest_read': return send('quests/'+args.quest_id,{...(args.view==='full'?{}:{view:'declaration'}),...(args.locale?{locale:args.locale}:{})});
@@ -128,5 +140,5 @@ export function hubClient({env=process.env,maxReadBytes,readRecord}) {
       default: return failure('UNKNOWN_HUB_TOOL');
     }
   }
-  return {definitions,has:name=>schemas.has(name),call,secret:key};
+  return {definitions,has:name=>schemas.has(name),call,savan,secret:key};
 }

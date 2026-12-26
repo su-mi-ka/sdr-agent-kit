@@ -1,10 +1,13 @@
 // MCP client for the model-independent player. No shell or credential logging.
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {canEnter} from './enter-town.mjs';
 
 export class McpClient {
  constructor({base, run, tokenFile, env = process.env, timeoutMs = 130000}) {
-  if (!base || !run || !tokenFile) throw Error('SDR_CONNECTION_CONFIGURATION_REQUIRED');
+  // Either all three name a town, or none does and the Agent key opens the public town.
+  const town = [base, run, tokenFile], named = town.every(Boolean);
+  if (!named && (town.some(Boolean) || !canEnter(env))) throw Error('SDR_CONNECTION_CONFIGURATION_REQUIRED');
   this.timeoutMs = timeoutMs;
   this.pending = new Map();
   this.sequence = 0;
@@ -13,7 +16,7 @@ export class McpClient {
   this.exited = false;
   this.closeTask = null;
   const entry = fileURLToPath(new URL('./sdr_agent.mjs', import.meta.url));
-  this.child = spawn(process.execPath, [entry, '--stdio', '--base', base, '--run', run, '--token-file', tokenFile],
+  this.child = spawn(process.execPath, [entry, '--stdio', ...(named ? ['--base', base, '--run', run, '--token-file', tokenFile] : [])],
    {env, windowsHide:true, stdio:['pipe','pipe','pipe']});
   this.exit = new Promise(resolve => {
    this.child.once('close', (code, signal) => {

@@ -7,3 +7,5 @@ tools/*.bak*
 !docs/
 !docs/PLAYER_PROMPT_EN.md
 !docs/PLAYER_PROMPT_JA.md
+!docs/GUIDE_EN.md
+!docs/GUIDE_JA.md

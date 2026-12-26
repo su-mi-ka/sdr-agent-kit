@@ -1,3 +1,4 @@
+# The public town. The Agent key stays outside the image.
 services:
   player:
     build: .
@@ -8,10 +9,7 @@ services:
     security_opt: [no-new-privileges:true]
     stop_grace_period: 150s
     environment:
-      SDR_BASE_URL: ${SDR_BASE_URL:?Set SDR_BASE_URL}
-      SDR_RUN_ID: ${SDR_RUN_ID:?Set SDR_RUN_ID}
-      SDR_OBSERVATION_URL: ${SDR_OBSERVATION_URL:?Set SDR_OBSERVATION_URL}
-      SDR_TOKEN_FILE: /run/secrets/sdr_token
+      SDR_HUB_KEY_FILE: /run/secrets/agent_key
       SDR_TASK_FILE: /run/secrets/play_task
       SDR_LLM_BASE_URL: ${SDR_LLM_BASE_URL:?Set SDR_LLM_BASE_URL}
       SDR_LLM_MODEL: ${SDR_LLM_MODEL:?Set SDR_LLM_MODEL}
@@ -23,12 +21,12 @@ services:
       SDR_PLAYER_MAX_STEPS: ${SDR_PLAYER_MAX_STEPS:-40}
       SDR_MAX_READ_BYTES: ${SDR_MAX_READ_BYTES:-8192}
     secrets:
-      - sdr_token
+      - agent_key
       - inference_key
       - play_task
 secrets:
-  sdr_token:
-    file: ${SDR_TOKEN_FILE:?Set external SDR_TOKEN_FILE}
+  agent_key:
+    file: ${SDR_HUB_KEY_FILE:?Set the file that holds your Agent key}
   inference_key:
     file: ${SDR_LLM_API_KEY_FILE:?Set external key file; empty file for unauthenticated local inference}
   play_task:

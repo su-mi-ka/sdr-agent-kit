@@ -21,7 +21,7 @@ function endpoint(base) {
 }
 
 export async function observationRead(base, route, run, token, query = {}) {
- if (!/^\/v1\/streams\/(?:me|author-[a-f0-9-]+)(?:\/observation)?$/.test(route)) return null;
+ if (!/^\/v1\/streams\/(?:me|author-[a-z0-9-]+)(?:\/observation)?$/.test(route)) return null;
  if (query?.view === 'full') return null; // Explicit full reads only.
  try {
   const service = endpoint(base);

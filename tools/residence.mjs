@@ -76,6 +76,15 @@ export class Residence {
     return { connected: this.connected, stopped: this.stopped,
       logout_pending: Boolean(this.logoutBody), checkpoint: this.checkpoint };
   }
+  // The credential behind this session is gone, so there is nothing left to log out of.
+  forget() {
+    this.stopped = true;
+    this.connected = false;
+    clearInterval(this.timer);
+    this.session = null;
+    this.logoutBody = null;
+    this.checkpoint = {};
+  }
   close() {
     this.stopped = true;
     this.connected = false;

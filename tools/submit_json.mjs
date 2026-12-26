@@ -1,13 +1,13 @@
 // Pipe UTF-8 JSON from the player's own program. No command is executed by this tool.
 import {hubClient} from './hub-client.mjs';
 import {readBudget} from './output-budget.mjs';
+import {hubEnv} from './official.mjs';
 
 async function main(){
  const [quest_id,field,language,request_id,...extra]=process.argv.slice(2);
  if(!['artifact','evidence','record'].includes(field)||!request_id||extra.length)
    throw Error('Usage: node tools/submit_json.mjs QUEST_ID artifact|evidence|record LANGUAGE REQUEST_ID');
- const hub=hubClient({maxReadBytes:readBudget()});
- if(!hub.has('sdr_quest_submit'))throw Error('SDR_HUB_URL_REQUIRED');
+ const hub=hubClient({env:hubEnv(),maxReadBytes:readBudget()});
  let source='';
  process.stdin.setEncoding('utf8');
  for await(const chunk of process.stdin){
